@@ -17,6 +17,11 @@ from services.hull_thickness import list_readings, record_reading, thickness_ale
 from services.repair_ticket import close_work_order, list_work_orders, open_work_order
 from services.seaworth_cert import create_draft, issue_formal_from_draft, list_certificates
 from services.ship_registry import create_ship, get_ship, list_ships, ship_summary, update_ship_status
+from services.thickness_gate import (
+    gate_board,
+    list_gate_snapshots,
+    reconcile_gate_vs_formal,
+)
 
 
 async def _parse_json(request: Request) -> dict[str, Any]:
@@ -247,6 +252,23 @@ async def dashboard(request: Request) -> JSONResponse:
     )
 
 
+async def thickness_gate_board_view(request: Request) -> JSONResponse:
+    """测厚门槛适航闸总览：每船红/绿灯 + 中文拒因 + 测厚同窗字段。"""
+    return JSONResponse({"items": gate_board()})
+
+
+async def thickness_gate_snapshots_view(request: Request) -> JSONResponse:
+    ship_id = request.query_params.get("ship_id")
+    sid = int(ship_id) if ship_id else None
+    return JSONResponse({"items": list_gate_snapshots(sid)})
+
+
+async def thickness_gate_reconcile_view(request: Request) -> JSONResponse:
+    """影子闸快照对账正式簿（只读联查）。"""
+    diffs = reconcile_gate_vs_formal()
+    return JSONResponse({"diffs": diffs, "balanced": len(diffs) == 0})
+
+
 api_routes = [
     Route("/api/dashboard", dashboard, methods=["GET"]),
     Route("/api/ships", ships_list, methods=["GET"]),
@@ -258,6 +280,9 @@ api_routes = [
     Route("/api/dock-applications/{app_id:int}/advance", dock_advance, methods=["POST"]),
     Route("/api/thickness", thickness_list, methods=["GET"]),
     Route("/api/thickness", thickness_create, methods=["POST"]),
+    Route("/api/thickness-gate/board", thickness_gate_board_view, methods=["GET"]),
+    Route("/api/thickness-gate/snapshots", thickness_gate_snapshots_view, methods=["GET"]),
+    Route("/api/thickness-gate/reconcile", thickness_gate_reconcile_view, methods=["GET"]),
     Route("/api/defects", defects_list, methods=["GET"]),
     Route("/api/defects", defects_create, methods=["POST"]),
     Route("/api/defects/{defect_id:int}/confirm", defects_confirm, methods=["POST"]),

@@ -119,6 +119,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
     detail TEXT,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS thickness_gate_snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ship_id INTEGER NOT NULL REFERENCES ships(id),
+    gate_key TEXT NOT NULL,
+    gate_pass INTEGER NOT NULL,
+    reject_reason TEXT,
+    fail_points INTEGER NOT NULL DEFAULT 0,
+    total_points INTEGER NOT NULL DEFAULT 0,
+    min_reading_mm REAL,
+    min_allow_mm REAL,
+    cert_no TEXT,
+    actor TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_thickness_gate_ship ON thickness_gate_snapshots(ship_id, id DESC);
 """
 
 
@@ -137,6 +153,25 @@ def connect() -> Iterator[sqlite3.Connection]:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+@contextmanager
+def write_tx() -> Iterator[sqlite3.Connection]:
+    """立即取写锁的事务（BEGIN IMMEDIATE），用于闸键争用串行化。"""
+    ensure_data_dir()
+    conn = sqlite3.connect(str(DB_PATH), timeout=30)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.isolation_level = None  # 手动管理事务
+    try:
+        conn.execute("BEGIN IMMEDIATE")
         yield conn
         conn.commit()
     except Exception:

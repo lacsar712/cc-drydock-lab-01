@@ -16,14 +16,26 @@
     </header>
     <div id="flash-bar" class="flash-bar hidden"></div>
     <section class="panel">
-      <h2>当前数据</h2>
+      <h2>测厚门槛适航闸 · 船闸状态（点击行看详情与拒因）</h2>
+      <div id="gate-board" class="table-host"></div>
+      <div id="detail-card"></div>
+    </section>
+    <section class="panel">
+      <h2>当前证书</h2>
       <div id="data-table" class="table-host"></div>
     </section>
     <section class="panel">
-      <h2>业务操作</h2>
-      <form id="action-form" class="action-form" data-write-only>
-        <div id="form-fields"></div>
-        <button type="submit" data-write-only>提交</button>
+      <h2>建草案</h2>
+      <form id="draft-form" class="action-form" data-write-only>
+        <div id="draft-fields"></div>
+        <button type="submit" data-write-only>提交草案</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>正式签发（过测厚闸方可盖章，未过即亮中文拒因）</h2>
+      <form id="issue-form" class="action-form issue-form-inline" data-write-only>
+        <div id="issue-fields" class="issue-form-inline"></div>
+        <button type="submit" data-write-only>盖正式章</button>
       </form>
     </section>
     <section class="panel panel-secondary">
